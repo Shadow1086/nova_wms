@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: nova_wms
+  profiles:
+    default: dev
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  mapper-locations:
+    - classpath*:/mapper/**/*.xml

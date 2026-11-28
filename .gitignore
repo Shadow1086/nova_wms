@@ -1,0 +1,51 @@
+HELP.md
+
+# Maven
+**/target/
+.mvn/
+mvnw
+mvnw.cmd
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+!.env.template
+
+# Logs
+*.log
+logs/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+**/build/
+
+### VS Code ###
+.vscode/
+
+# Local tooling state
+.serena/
+AGENTS.md
+
+# Operating system files
+.DS_Store
+Thumbs.db

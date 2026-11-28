@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ck.nova.nova_wms.mapper.WmsShipmentMapper">
+
+    <resultMap id="BaseResultMap" type="generator.domain.WmsShipment">
+            <id property="id" column="id" />
+            <result property="createBy" column="create_by" />
+            <result property="createTime" column="create_time" />
+            <result property="updateBy" column="update_by" />
+            <result property="updateTime" column="update_time" />
+            <result property="sysOrgCode" column="sys_org_code" />
+            <result property="shipmentNo" column="shipment_no" />
+            <result property="orderId" column="order_id" />
+            <result property="waveId" column="wave_id" />
+            <result property="shipmentType" column="shipment_type" />
+            <result property="carrierId" column="carrier_id" />
+            <result property="trackingNo" column="tracking_no" />
+            <result property="packagingId" column="packaging_id" />
+            <result property="totalWeight" column="total_weight" />
+            <result property="weightUnit" column="weight_unit" />
+            <result property="sizeLength" column="size_length" />
+            <result property="sizeWidth" column="size_width" />
+            <result property="sizeHeight" column="size_height" />
+            <result property="sizeUnit" column="size_unit" />
+            <result property="totalVolume" column="total_volume" />
+            <result property="volumeUnit" column="volume_unit" />
+            <result property="packageCount" column="package_count" />
+            <result property="fromAddress" column="from_address" />
+            <result property="toAddress" column="to_address" />
+            <result property="contact" column="contact" />
+            <result property="estimatedArrival" column="estimated_arrival" />
+            <result property="actualDeparture" column="actual_departure" />
+            <result property="actualArrival" column="actual_arrival" />
+            <result property="status" column="status" />
+            <result property="packerId" column="packer_id" />
+            <result property="shipperId" column="shipper_id" />
+            <result property="waybillPdf" column="waybill_pdf" />
+            <result property="tenantId" column="tenant_id" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,create_by,create_time,update_by,update_time,sys_org_code,
+        shipment_no,order_id,wave_id,shipment_type,carrier_id,
+        tracking_no,packaging_id,total_weight,weight_unit,size_length,
+        size_width,size_height,size_unit,total_volume,volume_unit,
+        package_count,from_address,to_address,contact,estimated_arrival,
+        actual_departure,actual_arrival,status,packer_id,shipper_id,
+        waybill_pdf,tenant_id
+    </sql>
+</mapper>

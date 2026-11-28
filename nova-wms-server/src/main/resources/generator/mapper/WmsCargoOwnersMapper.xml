@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ck.nova.nova_wms.mapper.WmsCargoOwnersMapper">
+
+    <resultMap id="BaseResultMap" type="generator.domain.WmsCargoOwners">
+            <id property="id" column="id" />
+            <result property="createBy" column="create_by" />
+            <result property="createTime" column="create_time" />
+            <result property="updateBy" column="update_by" />
+            <result property="updateTime" column="update_time" />
+            <result property="sysOrgCode" column="sys_org_code" />
+            <result property="ownerCode" column="owner_code" />
+            <result property="ownerName" column="owner_name" />
+            <result property="country" column="country" />
+            <result property="city" column="city" />
+            <result property="address" column="address" />
+            <result property="postalCode" column="postal_code" />
+            <result property="email" column="email" />
+            <result property="phone" column="phone" />
+            <result property="legalPerson" column="legal_person" />
+            <result property="contactPerson" column="contact_person" />
+            <result property="contactPhone" column="contact_phone" />
+            <result property="licenseNumber" column="license_number" />
+            <result property="licenseValidDate" column="license_valid_date" />
+            <result property="licenseAttachment" column="license_attachment" />
+            <result property="usci" column="usci" />
+            <result property="businessLicenseAttachment" column="business_license_attachment" />
+            <result property="settlementCurrency" column="settlement_currency" />
+            <result property="remarks" column="remarks" />
+            <result property="status" column="status" />
+            <result property="tenantId" column="tenant_id" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,create_by,create_time,update_by,update_time,sys_org_code,
+        owner_code,owner_name,country,city,address,
+        postal_code,email,phone,legal_person,contact_person,
+        contact_phone,license_number,license_valid_date,license_attachment,usci,
+        business_license_attachment,settlement_currency,remarks,status,tenant_id
+    </sql>
+</mapper>

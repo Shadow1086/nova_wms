@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ck.nova.nova_wms.mapper.WmsInventoryTransMapper">
+
+    <resultMap id="BaseResultMap" type="generator.domain.WmsInventoryTrans">
+            <id property="id" column="id" />
+            <result property="createBy" column="create_by" />
+            <result property="createTime" column="create_time" />
+            <result property="updateBy" column="update_by" />
+            <result property="updateTime" column="update_time" />
+            <result property="sysOrgCode" column="sys_org_code" />
+            <result property="productId" column="product_id" />
+            <result property="locationCode" column="location_code" />
+            <result property="containerCode" column="container_code" />
+            <result property="changeQuantity" column="change_quantity" />
+            <result property="transactionType" column="transaction_type" />
+            <result property="referenceNumber" column="reference_number" />
+            <result property="remarks" column="remarks" />
+            <result property="transactionTime" column="transaction_time" />
+            <result property="batchNumber" column="batch_number" />
+            <result property="tenantId" column="tenant_id" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,create_by,create_time,update_by,update_time,sys_org_code,
+        product_id,location_code,container_code,change_quantity,transaction_type,
+        reference_number,remarks,transaction_time,batch_number,tenant_id
+    </sql>
+</mapper>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ck.nova.nova_wms.mapper.WmsProductsMapper">
+
+    <resultMap id="BaseResultMap" type="generator.domain.WmsProducts">
+            <id property="id" column="id" />
+            <result property="createBy" column="create_by" />
+            <result property="createTime" column="create_time" />
+            <result property="updateBy" column="update_by" />
+            <result property="updateTime" column="update_time" />
+            <result property="sysOrgCode" column="sys_org_code" />
+            <result property="productName" column="product_name" />
+            <result property="ownerId" column="owner_id" />
+            <result property="productCode" column="product_code" />
+            <result property="productBarcode" column="product_barcode" />
+            <result property="width" column="width" />
+            <result property="length" column="length" />
+            <result property="height" column="height" />
+            <result property="volume" column="volume" />
+            <result property="grossWeight" column="gross_weight" />
+            <result property="netWeight" column="net_weight" />
+            <result property="categoryId" column="category_id" />
+            <result property="packagingSpec" column="packaging_spec" />
+            <result property="maintenanceCycle" column="maintenance_cycle" />
+            <result property="shelfLife" column="shelf_life" />
+            <result property="unit" column="unit" />
+            <result property="isExpiryControlled" column="is_expiry_controlled" />
+            <result property="status" column="status" />
+            <result property="supplierBarcode" column="supplier_barcode" />
+            <result property="productBatch" column="product_batch" />
+            <result property="productSpec" column="product_spec" />
+            <result property="productBrand" column="product_brand" />
+            <result property="tenantId" column="tenant_id" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,create_by,create_time,update_by,update_time,sys_org_code,
+        product_name,owner_id,product_code,product_barcode,width,
+        length,height,volume,gross_weight,net_weight,
+        category_id,packaging_spec,maintenance_cycle,shelf_life,unit,
+        is_expiry_controlled,status,supplier_barcode,product_batch,product_spec,
+        product_brand,tenant_id
+    </sql>
+</mapper>

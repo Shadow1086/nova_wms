@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ck.nova.nova_wms.mapper.WmsInventoryMapper">
+
+    <resultMap id="BaseResultMap" type="generator.domain.WmsInventory">
+            <id property="id" column="id" />
+            <result property="createBy" column="create_by" />
+            <result property="createTime" column="create_time" />
+            <result property="updateBy" column="update_by" />
+            <result property="updateTime" column="update_time" />
+            <result property="sysOrgCode" column="sys_org_code" />
+            <result property="productId" column="product_id" />
+            <result property="locationCode" column="location_code" />
+            <result property="containerCode" column="container_code" />
+            <result property="stockQuantity" column="stock_quantity" />
+            <result property="allocatedQuantity" column="allocated_quantity" />
+            <result property="availableQuantity" column="available_quantity" />
+            <result property="batchNumber" column="batch_number" />
+            <result property="stockInTime" column="stock_in_time" />
+            <result property="expiryDate" column="expiry_date" />
+            <result property="ownerId" column="owner_id" />
+            <result property="isSellable" column="is_sellable" />
+            <result property="warehouseId" column="warehouse_id" />
+            <result property="tenantId" column="tenant_id" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,create_by,create_time,update_by,update_time,sys_org_code,
+        product_id,location_code,container_code,stock_quantity,allocated_quantity,
+        available_quantity,batch_number,stock_in_time,expiry_date,owner_id,
+        is_sellable,warehouse_id,tenant_id
+    </sql>
+</mapper>
