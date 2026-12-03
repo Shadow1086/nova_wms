@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -73,6 +74,9 @@ public class WmsProducts {
 
     /** 计量单位 */
     private String unit;
+
+    /** 参考单价(元) */
+    private BigDecimal unitPrice;
 
     /** 是否保质期管控 */
     private Integer isExpiryControlled;

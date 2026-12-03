@@ -1,13 +1,16 @@
 package com.ck.nova.nova_wms.service;
 
-import com.ck.nova.nova_wms.entity.WmsInventory;
 import com.baomidou.mybatisplus.spring.service.IService;
+import com.ck.it.result.Result;
+import com.ck.nova.nova_wms.entity.WmsInventory;
+import com.ck.nova.nova_wms.vo.InventoryVo;
 
 /**
-* @author liang-ht
-* @description 针对表【wms_inventory(库存表)】的数据库操作Service
-* @createDate 2026-11-27 20:28:35
-*/
+ * 实时库存 Service
+ */
 public interface WmsInventoryService extends IService<WmsInventory> {
 
+    Result.PageData<InventoryVo> pageInventory(int pageNo, int pageSize, String warehouseId,
+                                               String ownerId, String categoryId, String keyword,
+                                               String warningType);
 }

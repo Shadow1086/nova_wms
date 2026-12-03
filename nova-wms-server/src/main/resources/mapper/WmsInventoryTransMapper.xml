@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ck.nova.nova_wms.mapper.WmsInventoryTransMapper">
+
+    <select id="selectTransPage" resultType="com.ck.nova.nova_wms.vo.InventoryTransVo">
+        SELECT
+            t.id,
+            t.product_id AS productId,
+            p.product_name AS productName,
+            p.product_code AS productCode,
+            t.location_code AS locationCode,
+            t.container_code AS containerCode,
+            t.change_quantity AS changeQuantity,
+            t.transaction_type AS transactionType,
+            t.reference_number AS referenceNumber,
+            t.batch_number AS batchNumber,
+            t.remarks,
+            t.transaction_time AS transactionTime,
+            t.create_by AS createBy
+        FROM wms_inventory_trans t
+        LEFT JOIN wms_products p ON t.product_id = p.id
+        <where>
+            <if test="referenceNumber != null and referenceNumber != ''">
+                AND t.reference_number LIKE CONCAT('%', #{referenceNumber}, '%')
+            </if>
+            <if test="productId != null and productId != ''">
+                AND t.product_id = #{productId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    p.product_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR p.product_code LIKE CONCAT('%', #{keyword}, '%')
+                    OR t.reference_number LIKE CONCAT('%', #{keyword}, '%')
+                    OR t.batch_number LIKE CONCAT('%', #{keyword}, '%')
+                    OR t.location_code LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="transactionType != null and transactionType != ''">
+                AND t.transaction_type = #{transactionType}
+            </if>
+            <if test="batchNumber != null and batchNumber != ''">
+                AND t.batch_number LIKE CONCAT('%', #{batchNumber}, '%')
+            </if>
+            <if test="locationCode != null and locationCode != ''">
+                AND t.location_code LIKE CONCAT('%', #{locationCode}, '%')
+            </if>
+            <if test="startTime != null">
+                AND t.transaction_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND t.transaction_time &lt;= #{endTime}
+            </if>
+        </where>
+        ORDER BY t.transaction_time DESC, t.id DESC
+    </select>
+
+</mapper>
