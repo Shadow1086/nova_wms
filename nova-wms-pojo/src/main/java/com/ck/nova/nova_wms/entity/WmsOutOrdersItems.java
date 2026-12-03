@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -47,6 +48,12 @@ public class WmsOutOrdersItems {
 
     /** 打包数量 */
     private Integer packedQuantity;
+
+    /** 出库单价(元) */
+    private BigDecimal unitPrice;
+
+    /** 明细金额(元) */
+    private BigDecimal amount;
 
     /** 批次号 */
     private String batchNumber;

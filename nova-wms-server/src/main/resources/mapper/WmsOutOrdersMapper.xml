@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ck.nova.nova_wms.mapper.WmsOutOrdersMapper">
+
+    <select id="selectOutboundOrderPage" resultType="com.ck.nova.nova_wms.vo.OutboundOrderVo">
+        SELECT
+            o.id,
+            o.order_no AS orderNo,
+            o.order_type AS orderType,
+            o.order_source AS orderSource,
+            o.order_source_no AS orderSourceNo,
+            o.warehouse_id AS warehouseId,
+            w.warehouse_name AS warehouseName,
+            o.owner_id AS ownerId,
+            co.owner_name AS ownerName,
+            o.consignee,
+            o.contact,
+            o.shipping_address AS shippingAddress,
+            o.expected_ship_time AS expectedShipTime,
+            o.actual_ship_time AS actualShipTime,
+            COALESCE(o.total_quantity, 0) AS totalQuantity,
+            COALESCE(o.total_sku, 0) AS totalSku,
+            COALESCE(amt.total_amount, 0.00) AS totalAmount,
+            o.wave_id AS waveId,
+            wv.wave_no AS waveNo,
+            o.status,
+            o.remark,
+            o.create_by AS createBy,
+            o.create_time AS createTime
+        FROM wms_out_orders o
+        LEFT JOIN wms_warehouses w ON o.warehouse_id = w.id
+        LEFT JOIN wms_cargo_owners co ON o.owner_id = co.id
+        LEFT JOIN wms_wave_master wv ON o.wave_id = wv.id
+        LEFT JOIN (
+            SELECT order_id, COALESCE(SUM(amount), 0.00) AS total_amount
+            FROM wms_out_orders_items
+            GROUP BY order_id
+        ) amt ON o.id = amt.order_id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    o.order_no LIKE CONCAT('%', #{keyword}, '%')
+                    OR o.order_source_no LIKE CONCAT('%', #{keyword}, '%')
+                    OR o.consignee LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="warehouseId != null and warehouseId != ''">
+                AND o.warehouse_id = #{warehouseId}
+            </if>
+            <if test="ownerId != null and ownerId != ''">
+                AND o.owner_id = #{ownerId}
+            </if>
+            <if test="status != null and status != ''">
+                AND o.status = #{status}
+            </if>
+            <if test="startTime != null">
+                AND o.create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND o.create_time &lt;= #{endTime}
+            </if>
+            <if test="(categoryId != null and categoryId != '') or (productName != null and productName != '')">
+                AND EXISTS (
+                    SELECT 1
+                    FROM wms_out_orders_items oi
+                    LEFT JOIN wms_products p ON oi.sku_id = p.id
+                    WHERE oi.order_id = o.id
+                    <if test="categoryId != null and categoryId != ''">
+                        AND p.category_id = #{categoryId}
+                    </if>
+                    <if test="productName != null and productName != ''">
+                        AND (
+                            p.product_name LIKE CONCAT('%', #{productName}, '%')
+                            OR p.product_code LIKE CONCAT('%', #{productName}, '%')
+                        )
+                    </if>
+                )
+            </if>
+        </where>
+        ORDER BY o.create_time DESC, o.id DESC
+    </select>
+
+    <select id="selectOutboundOrderHeaderById" resultType="com.ck.nova.nova_wms.vo.OutboundOrderVo">
+        SELECT
+            o.id,
+            o.order_no AS orderNo,
+            o.order_type AS orderType,
+            o.order_source AS orderSource,
+            o.order_source_no AS orderSourceNo,
+            o.warehouse_id AS warehouseId,
+            w.warehouse_name AS warehouseName,
+            o.owner_id AS ownerId,
+            co.owner_name AS ownerName,
+            o.consignee,
+            o.contact,
+            o.shipping_address AS shippingAddress,
+            o.expected_ship_time AS expectedShipTime,
+            o.actual_ship_time AS actualShipTime,
+            COALESCE(o.total_quantity, 0) AS totalQuantity,
+            COALESCE(o.total_sku, 0) AS totalSku,
+            COALESCE(amt.total_amount, 0.00) AS totalAmount,
+            o.wave_id AS waveId,
+            wv.wave_no AS waveNo,
+            o.status,
+            o.remark,
+            o.create_by AS createBy,
+            o.create_time AS createTime
+        FROM wms_out_orders o
+        LEFT JOIN wms_warehouses w ON o.warehouse_id = w.id
+        LEFT JOIN wms_cargo_owners co ON o.owner_id = co.id
+        LEFT JOIN wms_wave_master wv ON o.wave_id = wv.id
+        LEFT JOIN (
+            SELECT order_id, COALESCE(SUM(amount), 0.00) AS total_amount
+            FROM wms_out_orders_items
+            GROUP BY order_id
+        ) amt ON o.id = amt.order_id
+        WHERE o.id = #{id}
+    </select>
+
+    <select id="selectOrderItemsByOrderId" resultType="com.ck.nova.nova_wms.vo.OutboundOrderDetailVo$OrderItemVo">
+        SELECT
+            oi.id,
+            oi.sku_id AS skuId,
+            p.product_code AS productCode,
+            p.product_name AS productName,
+            p.product_spec AS productSpec,
+            p.unit,
+            c.category_name AS categoryName,
+            COALESCE(oi.expected_quantity, 0) AS expectedQuantity,
+            COALESCE(oi.allocated_quantity, 0) AS allocatedQuantity,
+            COALESCE(oi.picked_quantity, 0) AS pickedQuantity,
+            COALESCE(oi.packed_quantity, 0) AS packedQuantity,
+            COALESCE(oi.unit_price, 0.00) AS unitPrice,
+            COALESCE(oi.amount, 0.00) AS amount,
+            oi.batch_number AS batchNumber,
+            oi.expiry_date AS expiryDate,
+            oi.status
+        FROM wms_out_orders_items oi
+        LEFT JOIN wms_products p ON oi.sku_id = p.id
+        LEFT JOIN wms_product_categories c ON p.category_id = c.id
+        WHERE oi.order_id = #{orderId}
+        ORDER BY oi.create_time ASC, oi.id ASC
+    </select>
+
+    <select id="selectAllocationsByOrderId" resultType="com.ck.nova.nova_wms.vo.OutboundOrderDetailVo$AllocationVo">
+        SELECT
+            a.id,
+            a.order_item_id AS orderItemId,
+            a.sku_id AS skuId,
+            p.product_code AS productCode,
+            p.product_name AS productName,
+            a.location_code AS locationCode,
+            a.batch_number AS batchNumber,
+            COALESCE(a.allocated_quantity, 0) AS allocatedQuantity,
+            COALESCE(a.picked_quantity, 0) AS pickedQuantity,
+            a.inventory_id AS inventoryId,
+            a.status
+        FROM wms_out_orders_allocation a
+        LEFT JOIN wms_products p ON a.sku_id = p.id
+        WHERE a.order_id = #{orderId}
+        ORDER BY a.create_time ASC, a.id ASC
+    </select>
+
+    <select id="selectEligibleAvailableQuantity" resultType="java.lang.Integer">
+        SELECT COALESCE(SUM(GREATEST(COALESCE(available_quantity, 0), 0)), 0)
+        FROM wms_inventory
+        WHERE warehouse_id = #{warehouseId}
+          AND owner_id = #{ownerId}
+          AND product_id = #{skuId}
+          AND (is_sellable IS NULL OR is_sellable != '0')
+          AND (expiry_date IS NULL OR expiry_date &gt;= #{today})
+    </select>
+
+    <select id="selectEligibleInventoryForUpdate" resultType="com.ck.nova.nova_wms.entity.WmsInventory">
+        SELECT *
+        FROM wms_inventory
+        WHERE warehouse_id = #{warehouseId}
+          AND owner_id = #{ownerId}
+          AND product_id = #{skuId}
+          AND (is_sellable IS NULL OR is_sellable != '0')
+          AND (expiry_date IS NULL OR expiry_date &gt;= #{today})
+          AND COALESCE(available_quantity, 0) &gt; 0
+        ORDER BY (expiry_date IS NULL) ASC, expiry_date ASC, stock_in_time ASC, id ASC
+        FOR UPDATE
+    </select>
+
+    <update id="allocateInventoryAtomic">
+        UPDATE wms_inventory
+        SET allocated_quantity = COALESCE(allocated_quantity, 0) + #{qty},
+            available_quantity = available_quantity - #{qty},
+            update_by = #{operator},
+            update_time = #{now}
+        WHERE id = #{id}
+          AND COALESCE(available_quantity, 0) &gt;= #{qty}
+    </update>
+
+    <update id="releaseInventoryAtomic">
+        UPDATE wms_inventory
+        SET allocated_quantity = GREATEST(COALESCE(allocated_quantity, 0) - #{qty}, 0),
+            available_quantity = COALESCE(available_quantity, 0) + #{qty},
+            update_by = #{operator},
+            update_time = #{now}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectInventoryByIdForUpdate" resultType="com.ck.nova.nova_wms.entity.WmsInventory">
+        SELECT *
+        FROM wms_inventory
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <update id="deductInventoryForHandover">
+        UPDATE wms_inventory
+        SET stock_quantity = stock_quantity - #{qty},
+            allocated_quantity = COALESCE(allocated_quantity, 0) - #{qty},
+            update_by = #{operator},
+            update_time = #{now}
+        WHERE id = #{id}
+          AND stock_quantity &gt;= #{qty}
+          AND COALESCE(allocated_quantity, 0) &gt;= #{qty}
+    </update>
+
+    <sql id="outboundStatsWhere">
+        WHERE o.status != 'CANCELLED'
+        <if test="warehouseId != null and warehouseId != ''">
+            AND o.warehouse_id = #{warehouseId}
+        </if>
+        <if test="ownerId != null and ownerId != ''">
+            AND o.owner_id = #{ownerId}
+        </if>
+        <if test="categoryId != null and categoryId != ''">
+            AND p.category_id = #{categoryId}
+        </if>
+        <if test="productName != null and productName != ''">
+            AND (
+                p.product_name LIKE CONCAT('%', #{productName}, '%')
+                OR p.product_code LIKE CONCAT('%', #{productName}, '%')
+            )
+        </if>
+        <if test="startTime != null">
+            AND COALESCE(o.actual_ship_time, o.create_time) &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND COALESCE(o.actual_ship_time, o.create_time) &lt;= #{endTime}
+        </if>
+    </sql>
+
+    <select id="selectOutboundStatsRows" resultType="com.ck.nova.nova_wms.vo.OutboundStatsVo$StatsRowVo">
+        SELECT
+            <choose>
+                <when test="dimension == 'QUARTER'">
+                    CONCAT(YEAR(COALESCE(o.actual_ship_time, o.create_time)), '-Q', QUARTER(COALESCE(o.actual_ship_time, o.create_time))) AS label,
+                    CONCAT(YEAR(COALESCE(o.actual_ship_time, o.create_time)), '-Q', QUARTER(COALESCE(o.actual_ship_time, o.create_time))) AS code,
+                </when>
+                <when test="dimension == 'YEAR'">
+                    CAST(YEAR(COALESCE(o.actual_ship_time, o.create_time)) AS CHAR) AS label,
+                    CAST(YEAR(COALESCE(o.actual_ship_time, o.create_time)) AS CHAR) AS code,
+                </when>
+                <when test="dimension == 'CATEGORY'">
+                    COALESCE(c.category_name, '未分类') AS label,
+                    COALESCE(c.category_code, '') AS code,
+                </when>
+                <when test="dimension == 'PRODUCT'">
+                    COALESCE(p.product_name, oi.sku_id) AS label,
+                    COALESCE(p.product_code, '') AS code,
+                </when>
+                <otherwise>
+                    DATE_FORMAT(COALESCE(o.actual_ship_time, o.create_time), '%Y-%m') AS label,
+                    DATE_FORMAT(COALESCE(o.actual_ship_time, o.create_time), '%Y-%m') AS code,
+                </otherwise>
+            </choose>
+            COALESCE(SUM(COALESCE(oi.expected_quantity, 0)), 0) AS quantity,
+            COALESCE(SUM(COALESCE(oi.amount, 0.00)), 0.00) AS amount,
+            COUNT(DISTINCT o.id) AS orderCount
+        FROM wms_out_orders_items oi
+        INNER JOIN wms_out_orders o ON oi.order_id = o.id
+        LEFT JOIN wms_products p ON oi.sku_id = p.id
+        LEFT JOIN wms_product_categories c ON p.category_id = c.id
+        <include refid="outboundStatsWhere"/>
+        GROUP BY label, code
+        <choose>
+            <when test="dimension == 'CATEGORY' or dimension == 'PRODUCT'">
+                ORDER BY amount DESC, quantity DESC
+            </when>
+            <otherwise>
+                ORDER BY label ASC
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="selectOutboundStatsSummary" resultType="com.ck.nova.nova_wms.vo.OutboundStatsVo">
+        SELECT
+            COALESCE(SUM(COALESCE(oi.expected_quantity, 0)), 0) AS totalQuantity,
+            COALESCE(SUM(COALESCE(oi.amount, 0.00)), 0.00) AS totalAmount,
+            COUNT(DISTINCT o.id) AS orderCount
+        FROM wms_out_orders_items oi
+        INNER JOIN wms_out_orders o ON oi.order_id = o.id
+        LEFT JOIN wms_products p ON oi.sku_id = p.id
+        <include refid="outboundStatsWhere"/>
+    </select>
+
+</mapper>

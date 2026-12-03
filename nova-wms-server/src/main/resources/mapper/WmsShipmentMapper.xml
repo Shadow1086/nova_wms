@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ck.nova.nova_wms.mapper.WmsShipmentMapper">
+
+    <select id="selectShipmentPage" resultType="com.ck.nova.nova_wms.vo.ShipmentVo">
+        SELECT
+            s.id,
+            s.shipment_no AS shipmentNo,
+            s.order_id AS orderId,
+            o.order_no AS orderNo,
+            s.wave_id AS waveId,
+            s.shipment_type AS shipmentType,
+            s.carrier_id AS carrierId,
+            s.tracking_no AS trackingNo,
+            COALESCE(s.package_count, 0) AS packageCount,
+            s.to_address AS toAddress,
+            s.contact,
+            s.actual_departure AS actualDeparture,
+            s.status,
+            s.packer_id AS packerId,
+            s.shipper_id AS shipperId,
+            s.create_time AS createTime
+        FROM wms_shipment s
+        LEFT JOIN wms_out_orders o ON s.order_id = o.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    s.shipment_no LIKE CONCAT('%', #{keyword}, '%')
+                    OR s.tracking_no LIKE CONCAT('%', #{keyword}, '%')
+                    OR o.order_no LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="orderId != null and orderId != ''">
+                AND s.order_id = #{orderId}
+            </if>
+            <if test="status != null and status != ''">
+                AND s.status = #{status}
+            </if>
+        </where>
+        ORDER BY s.create_time DESC, s.id DESC
+    </select>
+
+    <select id="selectShipmentVoById" resultType="com.ck.nova.nova_wms.vo.ShipmentVo">
+        SELECT
+            s.id,
+            s.shipment_no AS shipmentNo,
+            s.order_id AS orderId,
+            o.order_no AS orderNo,
+            s.wave_id AS waveId,
+            s.shipment_type AS shipmentType,
+            s.carrier_id AS carrierId,
+            s.tracking_no AS trackingNo,
+            COALESCE(s.package_count, 0) AS packageCount,
+            s.to_address AS toAddress,
+            s.contact,
+            s.actual_departure AS actualDeparture,
+            s.status,
+            s.packer_id AS packerId,
+            s.shipper_id AS shipperId,
+            s.create_time AS createTime
+        FROM wms_shipment s
+        LEFT JOIN wms_out_orders o ON s.order_id = o.id
+        WHERE s.id = #{id}
+    </select>
+
+    <select id="selectShipmentByIdForUpdate" resultType="com.ck.nova.nova_wms.entity.WmsShipment">
+        SELECT *
+        FROM wms_shipment
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="selectShipmentDetailsByShipmentIds" resultType="java.util.HashMap">
+        SELECT
+            d.shipment_id AS shipmentId,
+            d.sku_id AS skuId,
+            p.product_code AS productCode,
+            p.product_name AS productName,
+            COALESCE(d.quantity, 0) AS quantity
+        FROM wms_shipment_detail d
+        LEFT JOIN wms_products p ON d.sku_id = p.id
+        WHERE d.shipment_id IN
+        <foreach collection="shipmentIds" item="sid" open="(" separator="," close=")">
+            #{sid}
+        </foreach>
+        ORDER BY d.create_time ASC, d.id ASC
+    </select>
+
+    <select id="selectShippedQuantityByOrderId" resultType="java.lang.Integer">
+        SELECT COALESCE(SUM(COALESCE(d.quantity, 0)), 0)
+        FROM wms_shipment_detail d
+        INNER JOIN wms_shipment s ON d.shipment_id = s.id
+        WHERE s.order_id = #{orderId}
+          AND s.status = 'SHIPPED'
+    </select>
+
+</mapper>

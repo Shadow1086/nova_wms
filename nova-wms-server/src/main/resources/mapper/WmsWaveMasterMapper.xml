@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ck.nova.nova_wms.mapper.WmsWaveMasterMapper">
+
+    <select id="selectWavePage" resultType="com.ck.nova.nova_wms.vo.WaveVo">
+        SELECT
+            wm.id,
+            wm.wave_no AS waveNo,
+            wm.warehouse_id AS warehouseId,
+            w.warehouse_name AS warehouseName,
+            wm.wave_rule_id AS waveRuleId,
+            COALESCE(wm.total_orders, 0) AS totalOrders,
+            COALESCE(wm.total_items, 0) AS totalItems,
+            COALESCE(wm.total_skus, 0) AS totalSkus,
+            COALESCE(wm.picked_quantity, 0) AS pickedQuantity,
+            wm.status,
+            wm.remark,
+            wm.create_by AS createBy,
+            wm.create_time AS createTime
+        FROM wms_wave_master wm
+        LEFT JOIN wms_warehouses w ON wm.warehouse_id = w.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    wm.wave_no LIKE CONCAT('%', #{keyword}, '%')
+                    OR wm.remark LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="warehouseId != null and warehouseId != ''">
+                AND wm.warehouse_id = #{warehouseId}
+            </if>
+            <if test="status != null and status != ''">
+                AND wm.status = #{status}
+            </if>
+        </where>
+        ORDER BY wm.create_time DESC, wm.id DESC
+    </select>
+
+    <select id="selectWaveHeaderById" resultType="com.ck.nova.nova_wms.vo.WaveVo">
+        SELECT
+            wm.id,
+            wm.wave_no AS waveNo,
+            wm.warehouse_id AS warehouseId,
+            w.warehouse_name AS warehouseName,
+            wm.wave_rule_id AS waveRuleId,
+            COALESCE(wm.total_orders, 0) AS totalOrders,
+            COALESCE(wm.total_items, 0) AS totalItems,
+            COALESCE(wm.total_skus, 0) AS totalSkus,
+            COALESCE(wm.picked_quantity, 0) AS pickedQuantity,
+            wm.status,
+            wm.remark,
+            wm.create_by AS createBy,
+            wm.create_time AS createTime
+        FROM wms_wave_master wm
+        LEFT JOIN wms_warehouses w ON wm.warehouse_id = w.id
+        WHERE wm.id = #{id}
+    </select>
+
+    <select id="selectWaveOrders" resultType="com.ck.nova.nova_wms.vo.WaveDetailVo$WaveOrderVo">
+        SELECT
+            o.id,
+            o.order_no AS orderNo,
+            co.owner_name AS ownerName,
+            COALESCE(o.total_quantity, 0) AS totalQuantity,
+            o.status
+        FROM wms_out_orders o
+        LEFT JOIN wms_cargo_owners co ON o.owner_id = co.id
+        WHERE o.wave_id = #{waveId}
+        ORDER BY o.create_time ASC, o.id ASC
+    </select>
+
+    <select id="selectWaveSummaries" resultType="com.ck.nova.nova_wms.vo.WaveDetailVo$WaveSummaryVo">
+        SELECT
+            s.id,
+            s.sku_id AS skuId,
+            p.product_code AS productCode,
+            p.product_name AS productName,
+            s.location_code AS locationCode,
+            s.batch_number AS batchNumber,
+            COALESCE(s.allocated_quantity, 0) AS allocatedQuantity,
+            COALESCE(s.picked_quantity, 0) AS pickedQuantity,
+            GREATEST(COALESCE(s.allocated_quantity, 0) - COALESCE(s.picked_quantity, 0), 0) AS shortQuantity,
+            s.status
+        FROM wms_wave_sku_summary s
+        LEFT JOIN wms_products p ON s.sku_id = p.id
+        WHERE s.wave_id = #{waveId}
+        ORDER BY s.location_code ASC, p.product_code ASC, s.batch_number ASC
+    </select>
+
+</mapper>
