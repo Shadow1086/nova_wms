@@ -15,6 +15,7 @@ mvnw.cmd
 # Logs
 *.log
 logs/
+backups/
 
 ### STS ###
 .apt_generated
