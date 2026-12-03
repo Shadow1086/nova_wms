@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ck.nova.nova_wms.mapper.InboundStatsMapper">
+
+    <sql id="inboundFilterWhere">
+        <where>
+            AND (o.status IS NULL OR o.status != 'CANCELLED')
+            <if test="warehouseId != null and warehouseId != ''">
+                AND o.warehouse_id = #{warehouseId}
+            </if>
+            <if test="ownerId != null and ownerId != ''">
+                AND o.owner_id = #{ownerId}
+            </if>
+            <if test="categoryId != null and categoryId != ''">
+                AND p.category_id = #{categoryId}
+            </if>
+            <if test="productName != null and productName != ''">
+                AND p.product_name LIKE CONCAT('%', #{productName}, '%')
+            </if>
+            <if test="startTime != null">
+                AND o.create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND o.create_time &lt;= #{endTime}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectInboundStatsRows" resultType="com.ck.nova.nova_wms.vo.InboundStatsVo$StatsRow">
+        SELECT
+        <choose>
+            <when test="dimension == 'QUARTER'">
+                CONCAT(YEAR(o.create_time), '-Q', QUARTER(o.create_time)) AS label,
+                CONCAT(YEAR(o.create_time), '-Q', QUARTER(o.create_time)) AS code,
+            </when>
+            <when test="dimension == 'YEAR'">
+                CAST(YEAR(o.create_time) AS CHAR) AS label,
+                CAST(YEAR(o.create_time) AS CHAR) AS code,
+            </when>
+            <when test="dimension == 'CATEGORY'">
+                COALESCE(c.category_name, '未分类') AS label,
+                COALESCE(c.category_code, '') AS code,
+            </when>
+            <when test="dimension == 'PRODUCT'">
+                COALESCE(p.product_name, '未知物资') AS label,
+                COALESCE(p.product_code, '') AS code,
+            </when>
+            <otherwise>
+                DATE_FORMAT(o.create_time, '%Y-%m') AS label,
+                DATE_FORMAT(o.create_time, '%Y-%m') AS code,
+            </otherwise>
+        </choose>
+            COALESCE(SUM(COALESCE(NULLIF(i.received_quantity, 0), i.expected_quantity, 0)), 0) AS quantity,
+            COALESCE(SUM(COALESCE(i.amount, 0)), 0.00) AS amount,
+            COUNT(DISTINCT o.id) AS orderCount
+        FROM wms_stock_in_order_items i
+        INNER JOIN wms_stock_in_orders o ON i.order_id = o.id
+        LEFT JOIN wms_products p ON i.product_id = p.id
+        LEFT JOIN wms_product_categories c ON p.category_id = c.id
+        <include refid="inboundFilterWhere"/>
+        GROUP BY label, code
+        <choose>
+            <when test="dimension == 'CATEGORY' or dimension == 'PRODUCT'">
+                ORDER BY amount DESC, quantity DESC
+            </when>
+            <otherwise>
+                ORDER BY label ASC
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="selectInboundStatsTotals" resultType="map">
+        SELECT
+            COALESCE(SUM(COALESCE(NULLIF(i.received_quantity, 0), i.expected_quantity, 0)), 0) AS totalQuantity,
+            COALESCE(SUM(COALESCE(i.amount, 0)), 0.00) AS totalAmount,
+            COUNT(DISTINCT o.id) AS orderCount
+        FROM wms_stock_in_order_items i
+        INNER JOIN wms_stock_in_orders o ON i.order_id = o.id
+        LEFT JOIN wms_products p ON i.product_id = p.id
+        <include refid="inboundFilterWhere"/>
+    </select>
+
+    <select id="selectInventoryOverview" resultType="map">
+        SELECT
+            COALESCE(SUM(COALESCE(inv.stock_quantity, 0)), 0) AS totalStockQuantity,
+            COALESCE(SUM(COALESCE(inv.available_quantity, 0)), 0) AS totalAvailableQuantity,
+            COALESCE(SUM(COALESCE(inv.stock_quantity, 0) * COALESCE(p.unit_price, 0)), 0.00) AS totalInventoryAmount,
+            COALESCE(SUM(CASE WHEN COALESCE(inv.available_quantity, 0) &lt;= #{lowStockThreshold} THEN 1 ELSE 0 END), 0) AS lowStockCount,
+            COALESCE(SUM(CASE WHEN inv.expiry_date IS NOT NULL AND inv.expiry_date &gt;= #{today} AND inv.expiry_date &lt;= #{expiringDeadline} THEN 1 ELSE 0 END), 0) AS expiringCount,
+            COALESCE(SUM(CASE WHEN inv.expiry_date IS NOT NULL AND inv.expiry_date &lt; #{today} THEN 1 ELSE 0 END), 0) AS expiredCount
+        FROM wms_inventory inv
+        LEFT JOIN wms_products p ON inv.product_id = p.id
+    </select>
+
+    <select id="selectTotalSkuCount" resultType="long">
+        SELECT COUNT(*) FROM wms_products
+    </select>
+
+    <select id="selectTotalInboundAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(COALESCE(i.amount, 0)), 0.00)
+        FROM wms_stock_in_order_items i
+        INNER JOIN wms_stock_in_orders o ON i.order_id = o.id
+        WHERE o.status IS NULL OR o.status != 'CANCELLED'
+    </select>
+
+    <select id="selectTotalOutboundAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(COALESCE(i.amount, 0)), 0.00)
+        FROM wms_out_orders_items i
+        INNER JOIN wms_out_orders o ON i.order_id = o.id
+        WHERE o.status IS NULL OR o.status != 'CANCELLED'
+    </select>
+
+    <select id="selectPendingOutboundCount" resultType="long">
+        SELECT COUNT(*)
+        FROM wms_out_orders
+        WHERE status NOT IN ('SHIPPED', 'CANCELLED', 'COMPLETED')
+    </select>
+
+    <select id="selectMonthlyInboundTrend" resultType="map">
+        SELECT
+            DATE_FORMAT(o.create_time, '%Y-%m') AS month,
+            COALESCE(SUM(COALESCE(NULLIF(i.received_quantity, 0), i.expected_quantity, 0)), 0) AS qty,
+            COALESCE(SUM(COALESCE(i.amount, 0)), 0.00) AS amount
+        FROM wms_stock_in_order_items i
+        INNER JOIN wms_stock_in_orders o ON i.order_id = o.id
+        WHERE o.create_time IS NOT NULL
+          AND (o.status IS NULL OR o.status != 'CANCELLED')
+        GROUP BY DATE_FORMAT(o.create_time, '%Y-%m')
+        ORDER BY month ASC
+    </select>
+
+    <select id="selectMonthlyOutboundTrend" resultType="map">
+        SELECT
+            DATE_FORMAT(o.create_time, '%Y-%m') AS month,
+            COALESCE(SUM(COALESCE(i.expected_quantity, 0)), 0) AS qty,
+            COALESCE(SUM(COALESCE(i.amount, 0)), 0.00) AS amount
+        FROM wms_out_orders_items i
+        INNER JOIN wms_out_orders o ON i.order_id = o.id
+        WHERE o.create_time IS NOT NULL
+          AND (o.status IS NULL OR o.status != 'CANCELLED')
+        GROUP BY DATE_FORMAT(o.create_time, '%Y-%m')
+        ORDER BY month ASC
+    </select>
+
+    <select id="selectWarningList" resultType="com.ck.nova.nova_wms.vo.OverviewStatsVo$WarningItem">
+        SELECT
+            p.product_name AS productName,
+            p.product_code AS productCode,
+            w.warehouse_name AS warehouseName,
+            inv.location_code AS locationCode,
+            inv.batch_number AS batchNumber,
+            COALESCE(inv.available_quantity, 0) AS availableQuantity,
+            inv.expiry_date AS expiryDate,
+            CASE
+                WHEN inv.expiry_date IS NOT NULL AND inv.expiry_date &lt; #{today} THEN 'EXPIRED'
+                WHEN inv.expiry_date IS NOT NULL AND inv.expiry_date &lt;= #{expiringDeadline} THEN 'EXPIRING'
+                ELSE 'LOW_STOCK'
+            END AS warningTag
+        FROM wms_inventory inv
+        LEFT JOIN wms_products p ON inv.product_id = p.id
+        LEFT JOIN wms_warehouses w ON inv.warehouse_id = w.id
+        WHERE (inv.expiry_date IS NOT NULL AND inv.expiry_date &lt;= #{expiringDeadline})
+           OR COALESCE(inv.available_quantity, 0) &lt;= #{lowStockThreshold}
+        ORDER BY
+            CASE
+                WHEN inv.expiry_date IS NOT NULL AND inv.expiry_date &lt; #{today} THEN 1
+                WHEN inv.expiry_date IS NOT NULL AND inv.expiry_date &lt;= #{expiringDeadline} THEN 2
+                ELSE 3
+            END ASC,
+            inv.expiry_date ASC,
+            inv.available_quantity ASC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

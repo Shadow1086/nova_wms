@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ck.nova.nova_wms.mapper.WmsStockInOrdersMapper">
+
+    <select id="selectInboundOrderPage" resultType="com.ck.nova.nova_wms.vo.InboundOrderVo">
+        SELECT
+            o.id,
+            o.order_number AS orderNumber,
+            o.order_type AS orderType,
+            o.source_number AS sourceNumber,
+            o.warehouse_id AS warehouseId,
+            w.warehouse_name AS warehouseName,
+            o.owner_id AS ownerId,
+            co.owner_name AS ownerName,
+            o.expected_arrival_time AS expectedArrivalTime,
+            o.status,
+            COALESCE(o.total_expected_quantity, 0) AS totalExpectedQuantity,
+            COALESCE(o.total_received_quantity, 0) AS totalReceivedQuantity,
+            COALESCE((
+                SELECT SUM(i.amount)
+                FROM wms_stock_in_order_items i
+                WHERE i.order_id = o.id
+            ), 0.00) AS totalAmount,
+            o.remarks,
+            o.create_by AS createBy,
+            o.create_time AS createTime
+        FROM wms_stock_in_orders o
+        LEFT JOIN wms_warehouses w ON o.warehouse_id = w.id
+        LEFT JOIN wms_cargo_owners co ON o.owner_id = co.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    o.order_number LIKE CONCAT('%', #{keyword}, '%')
+                    OR o.source_number LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="warehouseId != null and warehouseId != ''">
+                AND o.warehouse_id = #{warehouseId}
+            </if>
+            <if test="ownerId != null and ownerId != ''">
+                AND o.owner_id = #{ownerId}
+            </if>
+            <if test="status != null and status != ''">
+                AND o.status = #{status}
+            </if>
+            <if test="startTime != null">
+                AND o.create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND o.create_time &lt;= #{endTime}
+            </if>
+            <if test="(categoryId != null and categoryId != '') or (productName != null and productName != '')">
+                AND EXISTS (
+                    SELECT 1
+                    FROM wms_stock_in_order_items i
+                    LEFT JOIN wms_products p ON i.product_id = p.id
+                    WHERE i.order_id = o.id
+                    <if test="categoryId != null and categoryId != ''">
+                        AND p.category_id = #{categoryId}
+                    </if>
+                    <if test="productName != null and productName != ''">
+                        AND p.product_name LIKE CONCAT('%', #{productName}, '%')
+                    </if>
+                )
+            </if>
+        </where>
+        ORDER BY o.create_time DESC, o.id DESC
+    </select>
+
+    <select id="selectInboundOrderById" resultType="com.ck.nova.nova_wms.vo.InboundOrderVo">
+        SELECT
+            o.id,
+            o.order_number AS orderNumber,
+            o.order_type AS orderType,
+            o.source_number AS sourceNumber,
+            o.warehouse_id AS warehouseId,
+            w.warehouse_name AS warehouseName,
+            o.owner_id AS ownerId,
+            co.owner_name AS ownerName,
+            o.expected_arrival_time AS expectedArrivalTime,
+            o.status,
+            COALESCE(o.total_expected_quantity, 0) AS totalExpectedQuantity,
+            COALESCE(o.total_received_quantity, 0) AS totalReceivedQuantity,
+            COALESCE((
+                SELECT SUM(i.amount)
+                FROM wms_stock_in_order_items i
+                WHERE i.order_id = o.id
+            ), 0.00) AS totalAmount,
+            o.remarks,
+            o.create_by AS createBy,
+            o.create_time AS createTime
+        FROM wms_stock_in_orders o
+        LEFT JOIN wms_warehouses w ON o.warehouse_id = w.id
+        LEFT JOIN wms_cargo_owners co ON o.owner_id = co.id
+        WHERE o.id = #{id}
+    </select>
+
+    <select id="selectInboundOrderItems" resultType="com.ck.nova.nova_wms.vo.InboundOrderItemVo">
+        SELECT
+            i.id,
+            i.product_id AS productId,
+            p.product_code AS productCode,
+            p.product_name AS productName,
+            p.product_spec AS productSpec,
+            p.unit,
+            c.category_name AS categoryName,
+            COALESCE(i.expected_quantity, 0) AS expectedQuantity,
+            COALESCE(i.received_quantity, 0) AS receivedQuantity,
+            COALESCE(i.unit_price, 0.00) AS unitPrice,
+            COALESCE(i.amount, 0.00) AS amount,
+            i.remarks,
+            i.status
+        FROM wms_stock_in_order_items i
+        LEFT JOIN wms_products p ON i.product_id = p.id
+        LEFT JOIN wms_product_categories c ON p.category_id = c.id
+        WHERE i.order_id = #{orderId}
+        ORDER BY i.id ASC
+    </select>
+
+</mapper>
