@@ -147,7 +147,8 @@ public class BackupService {
 
         List<String> statements = splitSqlStatements(sqlContent);
         int executedStatements = 0;
-        int restoredTables = 0;
+        int truncateTables = 0;
+        int createTables = 0;
 
         try (Connection conn = dataSource.getConnection();
              Statement stmt = conn.createStatement()) {
@@ -160,13 +161,17 @@ public class BackupService {
                     }
                     stmt.execute(trimmed);
                     executedStatements++;
-                    if (trimmed.toUpperCase().startsWith("CREATE TABLE")) {
-                        restoredTables++;
+                    String upper = trimmed.toUpperCase();
+                    if (upper.startsWith("TRUNCATE TABLE")) {
+                        truncateTables++;
+                    } else if (upper.startsWith("CREATE TABLE")) {
+                        createTables++;
                     }
                 }
             } finally {
                 stmt.execute("SET FOREIGN_KEY_CHECKS = 1");
             }
+            int restoredTables = truncateTables > 0 ? truncateTables : createTables;
             log.info("数据库恢复完成: {}, 执行语句 {} 条, 恢复表 {} 张", fileName, executedStatements, restoredTables);
             Map<String, Object> summary = new LinkedHashMap<>();
             summary.put("fileName", fileName);
@@ -188,13 +193,16 @@ public class BackupService {
 
     private List<String> queryWmsTables(Connection conn) throws SQLException {
         List<String> tables = new ArrayList<>();
+        // 仅导出基表（排除视图），恢复时不破坏视图与函数
+        String sql = "SELECT table_name FROM information_schema.tables "
+                + "WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' "
+                + "AND table_name LIKE 'wms_%' ORDER BY table_name";
         try (Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery("SHOW TABLES LIKE 'wms_%'")) {
+             ResultSet rs = stmt.executeQuery(sql)) {
             while (rs.next()) {
                 tables.add(rs.getString(1));
             }
         }
-        tables.sort(String::compareTo);
         return tables;
     }
 
@@ -203,15 +211,17 @@ public class BackupService {
         writer.write("-- ----------------------------\n");
         writer.write("-- 表结构与数据: " + table + "\n");
         writer.write("-- ----------------------------\n");
-        writer.write("DROP TABLE IF EXISTS `" + table + "`;\n");
 
+        // 使用 CREATE TABLE IF NOT EXISTS + TRUNCATE 代替 DROP TABLE，避免恢复时级联删除表上的触发器
         try (Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery("SHOW CREATE TABLE `" + table + "`")) {
             if (rs.next()) {
-                writer.write(rs.getString(2));
-                writer.write(";\n\n");
+                String createSql = rs.getString(2).replaceFirst("(?i)^CREATE TABLE\\s+", "CREATE TABLE IF NOT EXISTS ");
+                writer.write(createSql);
+                writer.write(";\n");
             }
         }
+        writer.write("TRUNCATE TABLE `" + table + "`;\n\n");
 
         try (Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery("SELECT * FROM `" + table + "`")) {
