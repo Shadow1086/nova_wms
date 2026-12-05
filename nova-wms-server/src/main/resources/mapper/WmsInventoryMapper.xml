@@ -4,72 +4,62 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ck.nova.nova_wms.mapper.WmsInventoryMapper">
 
+    <!-- 直接查询数据库视图 v_inventory_overview（内含多表关联及 fn_inventory_warning_tag 预警函数） -->
     <select id="selectInventoryPage" resultType="com.ck.nova.nova_wms.vo.InventoryVo">
         SELECT
-            inv.id,
-            inv.product_id AS productId,
-            p.product_name AS productName,
-            p.product_code AS productCode,
-            p.product_barcode AS productBarcode,
-            p.unit,
-            p.unit_price AS unitPrice,
-            p.category_id AS categoryId,
-            c.category_name AS categoryName,
-            inv.warehouse_id AS warehouseId,
-            w.warehouse_name AS warehouseName,
-            inv.owner_id AS ownerId,
-            o.owner_name AS ownerName,
-            inv.location_code AS locationCode,
-            inv.container_code AS containerCode,
-            inv.batch_number AS batchNumber,
-            inv.stock_quantity AS stockQuantity,
-            inv.allocated_quantity AS allocatedQuantity,
-            inv.available_quantity AS availableQuantity,
-            inv.stock_in_time AS stockInTime,
-            inv.expiry_date AS expiryDate,
-            inv.is_sellable AS isSellable,
-            CASE
-                WHEN inv.expiry_date IS NOT NULL AND inv.expiry_date &lt; #{today} THEN 'EXPIRED'
-                WHEN inv.expiry_date IS NOT NULL AND inv.expiry_date &lt;= #{expiringDeadline} THEN 'EXPIRING'
-                WHEN COALESCE(inv.available_quantity, 0) &lt;= #{lowStockThreshold} THEN 'LOW_STOCK'
-                ELSE 'NORMAL'
-            END AS warningTag
-        FROM wms_inventory inv
-        LEFT JOIN wms_products p ON inv.product_id = p.id
-        LEFT JOIN wms_product_categories c ON p.category_id = c.id
-        LEFT JOIN wms_warehouses w ON inv.warehouse_id = w.id
-        LEFT JOIN wms_cargo_owners o ON inv.owner_id = o.id
+            v.inventory_id AS id,
+            v.product_id AS productId,
+            v.product_name AS productName,
+            v.product_code AS productCode,
+            v.product_barcode AS productBarcode,
+            v.unit,
+            v.unit_price AS unitPrice,
+            v.category_id AS categoryId,
+            v.category_name AS categoryName,
+            v.warehouse_id AS warehouseId,
+            v.warehouse_name AS warehouseName,
+            v.owner_id AS ownerId,
+            v.owner_name AS ownerName,
+            v.location_code AS locationCode,
+            v.container_code AS containerCode,
+            v.batch_number AS batchNumber,
+            v.stock_quantity AS stockQuantity,
+            v.allocated_quantity AS allocatedQuantity,
+            v.available_quantity AS availableQuantity,
+            v.stock_in_time AS stockInTime,
+            v.expiry_date AS expiryDate,
+            v.is_sellable AS isSellable,
+            v.warning_tag AS warningTag
+        FROM v_inventory_overview v
         <where>
             <if test="warehouseId != null and warehouseId != ''">
-                AND inv.warehouse_id = #{warehouseId}
+                AND v.warehouse_id = #{warehouseId}
             </if>
             <if test="ownerId != null and ownerId != ''">
-                AND inv.owner_id = #{ownerId}
+                AND v.owner_id = #{ownerId}
             </if>
             <if test="categoryId != null and categoryId != ''">
-                AND p.category_id = #{categoryId}
+                AND v.category_id = #{categoryId}
             </if>
             <if test="keyword != null and keyword != ''">
                 AND (
-                    p.product_name LIKE CONCAT('%', #{keyword}, '%')
-                    OR p.product_code LIKE CONCAT('%', #{keyword}, '%')
-                    OR inv.location_code LIKE CONCAT('%', #{keyword}, '%')
-                    OR inv.batch_number LIKE CONCAT('%', #{keyword}, '%')
+                    v.product_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR v.product_code LIKE CONCAT('%', #{keyword}, '%')
+                    OR v.location_code LIKE CONCAT('%', #{keyword}, '%')
+                    OR v.batch_number LIKE CONCAT('%', #{keyword}, '%')
                 )
             </if>
             <if test="warningType == 'EXPIRED'">
-                AND inv.expiry_date IS NOT NULL AND inv.expiry_date &lt; #{today}
+                AND v.warning_tag = 'EXPIRED'
             </if>
             <if test="warningType == 'EXPIRING'">
-                AND inv.expiry_date IS NOT NULL
-                AND inv.expiry_date &gt;= #{today}
-                AND inv.expiry_date &lt;= #{expiringDeadline}
+                AND v.warning_tag = 'EXPIRING'
             </if>
             <if test="warningType == 'LOW_STOCK'">
-                AND COALESCE(inv.available_quantity, 0) &lt;= #{lowStockThreshold}
+                AND v.available_quantity &lt;= #{lowStockThreshold}
             </if>
         </where>
-        ORDER BY inv.stock_in_time DESC, inv.id DESC
+        ORDER BY v.stock_in_time DESC, v.inventory_id DESC
     </select>
 
 </mapper>

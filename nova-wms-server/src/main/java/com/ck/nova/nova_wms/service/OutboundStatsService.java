@@ -40,8 +40,17 @@ public class OutboundStatsService {
 
         OutboundStatsVo summary = outOrdersMapper.selectOutboundStatsSummary(
                 warehouseId, ownerId, categoryId, productName, start, end);
-        List<OutboundStatsVo.StatsRowVo> rows = outOrdersMapper.selectOutboundStatsRows(
-                dim, warehouseId, ownerId, categoryId, productName, start, end);
+        boolean hasDetailFilter = StringUtils.hasText(warehouseId)
+                || StringUtils.hasText(ownerId)
+                || StringUtils.hasText(categoryId)
+                || StringUtils.hasText(productName);
+        // 通用统计场景直接调用数据库存储过程 sp_outbound_summary（基于 v_outbound_detail 视图）
+        List<OutboundStatsVo.StatsRowVo> rows = hasDetailFilter
+                ? outOrdersMapper.selectOutboundStatsRows(dim, warehouseId, ownerId, categoryId, productName, start, end)
+                : outOrdersMapper.callOutboundSummaryProcedure(
+                        dim,
+                        start != null ? start.toLocalDate() : null,
+                        end != null ? end.toLocalDate() : null);
 
         OutboundStatsVo result = new OutboundStatsVo();
         result.setTotalQuantity(summary != null && summary.getTotalQuantity() != null ? summary.getTotalQuantity() : 0L);

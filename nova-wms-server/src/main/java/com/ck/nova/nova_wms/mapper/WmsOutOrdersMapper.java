@@ -84,4 +84,9 @@ public interface WmsOutOrdersMapper extends BaseMapper<WmsOutOrders> {
             @Param("productName") String productName,
             @Param("startTime") LocalDateTime startTime,
             @Param("endTime") LocalDateTime endTime);
+
+    List<OutboundStatsVo.StatsRowVo> callOutboundSummaryProcedure(
+            @Param("dimension") String dimension,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
 }

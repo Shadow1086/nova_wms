@@ -302,4 +302,12 @@
         <include refid="outboundStatsWhere"/>
     </select>
 
+    <!-- 调用数据库存储过程 sp_outbound_summary（底层基于 v_outbound_detail 视图） -->
+    <select id="callOutboundSummaryProcedure" statementType="CALLABLE"
+            resultType="com.ck.nova.nova_wms.vo.OutboundStatsVo$StatsRowVo">
+        {CALL sp_outbound_summary(#{dimension, mode=IN, jdbcType=VARCHAR},
+                                  #{startDate, mode=IN, jdbcType=DATE},
+                                  #{endDate, mode=IN, jdbcType=DATE})}
+    </select>
+
 </mapper>
