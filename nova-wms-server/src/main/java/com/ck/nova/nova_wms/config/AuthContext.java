@@ -13,12 +13,17 @@ public final class AuthContext {
     private AuthContext() {
     }
 
-    public static void set(String username, String role, String displayName) {
-        CONTEXT.set(new AuthUser(username, role, displayName));
+    public static void set(String id, String username, String role, String displayName) {
+        CONTEXT.set(new AuthUser(id, username, role, displayName));
     }
 
     public static AuthUser get() {
         return CONTEXT.get();
+    }
+
+    public static String getUserId() {
+        AuthUser user = CONTEXT.get();
+        return user != null ? user.getId() : null;
     }
 
     public static String getUsername() {
@@ -43,6 +48,7 @@ public final class AuthContext {
     @Data
     @AllArgsConstructor
     public static class AuthUser {
+        private String id;
         private String username;
         private String role;
         private String displayName;

@@ -40,7 +40,7 @@ public class AuthInterceptor implements HandlerInterceptor {
                     Result.fail(ResultCode.UNAUTHORIZED, "未登录或登录已过期，请重新登录")));
             return false;
         }
-        AuthContext.set(session.username(), session.role(), session.displayName());
+        AuthContext.set(session.id(), session.username(), session.role(), session.displayName());
         return true;
     }
 

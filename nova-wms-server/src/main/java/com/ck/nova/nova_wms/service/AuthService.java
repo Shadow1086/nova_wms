@@ -3,10 +3,15 @@ package com.ck.nova.nova_wms.service;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.DigestUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.ck.it.constant.ResultCode;
 import com.ck.it.exception.BusinessException;
 import com.ck.nova.nova_wms.config.AuthContext;
+import com.ck.nova.nova_wms.entity.WmsSysUser;
+import com.ck.nova.nova_wms.mapper.WmsSysUserMapper;
 import com.ck.nova.nova_wms.vo.LoginUserVo;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -14,53 +19,63 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 轻量认证服务：内置管理员与库管员双角色账号，基于 SHA-256 加盐校验与内存会话（24小时有效）
+ * 认证服务：基于数据库表 wms_sys_user 做账号与 SHA-256 加盐校验，维护 24 小时有效会话令牌
  */
 @Service
+@RequiredArgsConstructor
 public class AuthService {
 
-    private static final String PASSWORD_SALT = "nova_wms_salt_2026";
     private static final long TOKEN_TTL_HOURS = 24L;
 
-    /** 内置账号表：username -> AccountRecord */
-    private final Map<String, AccountRecord> accounts = new ConcurrentHashMap<>();
+    private final WmsSysUserMapper sysUserMapper;
 
     /** 在线会话表：token -> TokenSession */
     private final Map<String, TokenSession> sessions = new ConcurrentHashMap<>();
 
-    public AuthService() {
-        registerAccount("admin", "admin123", "ADMIN", "系统管理员");
-        registerAccount("operator", "123456", "OPERATOR", "库管员");
-    }
-
-    private void registerAccount(String username, String rawPassword, String role, String displayName) {
-        String hash = hashPassword(rawPassword);
-        accounts.put(username, new AccountRecord(username, hash, role, displayName));
-    }
-
-    private String hashPassword(String rawPassword) {
-        return DigestUtil.sha256Hex(PASSWORD_SALT + ":" + rawPassword);
+    private String hashPassword(String salt, String rawPassword) {
+        return DigestUtil.sha256Hex(salt + ":" + rawPassword);
     }
 
     /**
-     * 用户名密码登录
+     * 用户名密码登录（查询 wms_sys_user 表校验并更新最后登录时间）
      */
     public LoginUserVo login(String username, String password) {
         if (StrUtil.isBlank(username) || StrUtil.isBlank(password)) {
             throw new BusinessException(ResultCode.PARAM_ERROR, "用户名和密码不能为空");
         }
-        AccountRecord account = accounts.get(username.trim());
-        if (account == null || !account.passwordHash().equals(hashPassword(password))) {
+        String cleanUsername = username.trim();
+        WmsSysUser user = sysUserMapper.selectOne(new LambdaQueryWrapper<WmsSysUser>()
+                .eq(WmsSysUser::getUsername, cleanUsername)
+                .last("LIMIT 1"));
+        if (user == null) {
             throw new BusinessException(ResultCode.UNAUTHORIZED, "用户名或密码错误");
         }
+        if ("0".equals(user.getStatus())) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "该账号已被停用，请联系管理员");
+        }
+        String expectedHash = hashPassword(user.getSalt(), password);
+        if (!expectedHash.equals(user.getPasswordHash())) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "用户名或密码错误");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        sysUserMapper.update(null, new LambdaUpdateWrapper<WmsSysUser>()
+                .eq(WmsSysUser::getId, user.getId())
+                .set(WmsSysUser::getLastLoginTime, now)
+                .set(WmsSysUser::getUpdateBy, user.getUsername())
+                .set(WmsSysUser::getUpdateTime, now));
+
         String token = IdUtil.fastSimpleUUID();
-        LocalDateTime expiresAt = LocalDateTime.now().plusHours(TOKEN_TTL_HOURS);
-        sessions.put(token, new TokenSession(account.username(), account.role(), account.displayName(), expiresAt));
+        LocalDateTime expiresAt = now.plusHours(TOKEN_TTL_HOURS);
+        sessions.put(token, new TokenSession(
+                user.getId(), user.getUsername(), user.getRole(), user.getDisplayName(), expiresAt));
+
         return LoginUserVo.builder()
+                .id(user.getId())
                 .token(token)
-                .username(account.username())
-                .role(account.role())
-                .displayName(account.displayName())
+                .username(user.getUsername())
+                .role(user.getRole())
+                .displayName(user.getDisplayName())
                 .expiresAt(expiresAt)
                 .build();
     }
@@ -101,15 +116,13 @@ public class AuthService {
             throw new BusinessException(ResultCode.UNAUTHORIZED, "未登录或登录已过期");
         }
         return LoginUserVo.builder()
+                .id(user.getId())
                 .username(user.getUsername())
                 .role(user.getRole())
                 .displayName(user.getDisplayName())
                 .build();
     }
 
-    private record AccountRecord(String username, String passwordHash, String role, String displayName) {
-    }
-
-    public record TokenSession(String username, String role, String displayName, LocalDateTime expiresAt) {
+    public record TokenSession(String id, String username, String role, String displayName, LocalDateTime expiresAt) {
     }
 }

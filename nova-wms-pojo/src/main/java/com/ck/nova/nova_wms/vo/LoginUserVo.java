@@ -16,6 +16,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class LoginUserVo {
 
+    /** 用户ID */
+    private String id;
+
     /** 访问令牌（/api/auth/me 时可为空） */
     private String token;
 
