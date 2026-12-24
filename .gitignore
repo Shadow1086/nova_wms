@@ -16,5 +16,6 @@ logs/
 # Build & dependencies
 node_modules/
 dist/
+.vite/
 **/target/
 .serena/
