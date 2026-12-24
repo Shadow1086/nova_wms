@@ -41,7 +41,7 @@
         <el-table-column prop="packageCount" label="包裹件数" width="80" align="right">
           <template #default="{ row }">{{ row.packageCount ?? calcShipmentQty(row) }}</template>
         </el-table-column>
-        <el-table-column label="箱内商品明细" min-width="196">
+        <el-table-column label="箱内商品明细" min-width="210">
           <template #default="{ row }">
             <div v-if="row.items?.length" class="pkg-items-list">
               <el-tag
@@ -49,9 +49,11 @@
                 :key="`${item.skuId}-${idx}`"
                 size="small"
                 effect="plain"
+                class="pkg-item-tag"
                 :title="`${item.productName || item.productCode} × ${item.quantity}`"
               >
-                <span class="pkg-tag-text">{{ item.productName || item.productCode }} × {{ item.quantity }}</span>
+                <span class="pkg-tag-name">{{ item.productName || item.productCode }}</span>
+                <span class="pkg-tag-qty">× {{ item.quantity }}</span>
               </el-tag>
             </div>
             <span v-else>-</span>
@@ -540,21 +542,36 @@ onMounted(async () => {
 <style scoped>
 .pkg-items-list {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 4px;
   max-width: 100%;
 }
 
-.pkg-items-list :deep(.el-tag) {
+.pkg-item-tag {
   max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
-.pkg-tag-text {
-  display: inline-block;
-  max-width: 186px;
+.pkg-item-tag :deep(.el-tag__content) {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.pkg-tag-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.pkg-tag-qty {
+  flex: none;
+  margin-left: 4px;
+  font-weight: 600;
 }
 
 .shipped-done-text {
